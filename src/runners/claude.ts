@@ -27,6 +27,7 @@ import { deepMerge, isObject, toArray } from "../utils";
 export interface ClaudeRunOptions {
   prompt?: string;
   cwd: string;
+  passthrough?: string[];
 }
 
 export async function runClaude(
@@ -76,6 +77,10 @@ export async function runClaude(
 
     if (options.prompt) {
       args.push("-p", options.prompt);
+    }
+
+    if (options.passthrough?.length) {
+      args.push(...options.passthrough);
     }
 
     let exitCode: number;

@@ -45,8 +45,9 @@ describe("CLI structure", () => {
     expect(cliSource).toContain("case \"uninstall\":");
   });
 
-  test("has run command handler", () => {
-    expect(cliSource).toContain("case \"run\":");
+  test("has claude and codex command handlers", () => {
+    expect(cliSource).toContain('case "claude":');
+    expect(cliSource).toContain('case "codex":');
   });
 
   test("throws for unknown command", () => {
@@ -137,12 +138,13 @@ describe("q add flag logic", () => {
 });
 
 // ---------------------------------------------------------------------------
-// q run syntax
+// q claude / q codex syntax
 // ---------------------------------------------------------------------------
 
-describe("q run syntax", () => {
-  test("harness comes first in q run", () => {
-    expect(cliSource).toContain("Syntax changed: harness comes first");
+describe("q claude / q codex syntax", () => {
+  test("claude and codex are top-level commands", () => {
+    expect(cliSource).toContain('case "claude"');
+    expect(cliSource).toContain('case "codex"');
   });
 
   test("supports partial name matching", () => {
@@ -199,7 +201,8 @@ describe("help text", () => {
     expect(cliSource).toContain("list");
     expect(cliSource).toContain("install");
     expect(cliSource).toContain("uninstall");
-    expect(cliSource).toContain("run <claude|codex>");
+    expect(cliSource).toContain("claude [agent]");
+    expect(cliSource).toContain("codex  [agent]");
   });
 
   test("help mentions Q_HOME environment variable", () => {
@@ -221,7 +224,7 @@ describe("help text", () => {
     expect(cliSource).toContain("printCreateHelp");
     expect(cliSource).toContain("printInstallHelp");
     expect(cliSource).toContain("printUninstallHelp");
-    expect(cliSource).toContain("printRunHelp");
+    expect(cliSource).toContain("printHarnessHelp");
   });
 });
 

@@ -99,6 +99,53 @@ async function promptChoice(question: string, options: PromptOption[]): Promise<
 }
 
 // ---------------------------------------------------------------------------
+// Harness arg parsing (passthrough unknown flags to the harness binary)
+// ---------------------------------------------------------------------------
+
+interface HarnessArgs {
+  name?: string;
+  prompt?: string;
+  cwd?: string;
+  passthrough: string[];
+}
+
+function parseHarnessArgs(args: string[]): HarnessArgs {
+  let name: string | undefined;
+  let prompt: string | undefined;
+  let cwd: string | undefined;
+  const passthrough: string[] = [];
+
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+
+    // q's own flags — always consumed
+    if (arg === "-p" || arg === "--prompt") {
+      prompt = args[++i];
+      continue;
+    }
+    if (arg === "--cwd") {
+      cwd = args[++i];
+      continue;
+    }
+
+    // Any other flag → passthrough to harness
+    if (arg.startsWith("-")) {
+      passthrough.push(arg);
+      continue;
+    }
+
+    // First positional → agent name; rest → passthrough
+    if (!name) {
+      name = arg;
+    } else {
+      passthrough.push(arg);
+    }
+  }
+
+  return { name, prompt, cwd, passthrough };
+}
+
+// ---------------------------------------------------------------------------
 // Harness & scope detection
 // ---------------------------------------------------------------------------
 
@@ -198,9 +245,13 @@ async function main(): Promise<void> {
       if (hasHelpFlag(rest)) { printUninstallHelp(); return; }
       handleUninstall(rest, cwd);
       return;
-    case "run":
-      if (hasHelpFlag(rest)) { printRunHelp(); return; }
-      await handleRun(rest, cwd, registryRoot);
+    case "claude":
+      if (hasHelpFlag(rest)) { printHarnessHelp("claude"); return; }
+      await handleHarness("claude", rest, cwd, registryRoot);
+      return;
+    case "codex":
+      if (hasHelpFlag(rest)) { printHarnessHelp("codex"); return; }
+      await handleHarness("codex", rest, cwd, registryRoot);
       return;
     default:
       throw new Error(`Unknown command: ${command}. Run 'q help' for usage.`);
@@ -454,7 +505,7 @@ function handleCreate(args: string[], cwd: string): void {
   console.log("");
   console.log(`Next: edit agent.spec and prompt.md, then run:`);
   console.log(`  q add ./${name}`);
-  console.log(`  q run claude ${name}`);
+  console.log(`  q claude ${name}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -634,31 +685,15 @@ function handleUninstall(args: string[], cwd: string): void {
 }
 
 // ---------------------------------------------------------------------------
-// q run <claude|codex> [agent-name] [-p <prompt>] [--cwd <path>]
+// q <claude|codex> [agent-name] [-p <prompt>] [--cwd <path>] [...harness flags]
 // ---------------------------------------------------------------------------
 
-async function handleRun(args: string[], cwd: string, registryRoot: string): Promise<void> {
-  const parsed = parseArgs(args);
-  const positionals = parsed.positionals;
-
-  const harnessArg = positionals[0];
-  if (!harnessArg || !isHarness(harnessArg)) {
-    if (harnessArg && !isHarness(harnessArg)) {
-      const maybeHarness = positionals[1];
-      if (maybeHarness && isHarness(maybeHarness)) {
-        throw new Error(
-          `Syntax changed: harness comes first.\n` +
-          `  q run ${maybeHarness} ${harnessArg}`,
-        );
-      }
-    }
-    throw new Error("Usage: q run <claude|codex> [agent-name] [-p <prompt>]\nRun 'q run --help' for details.");
-  }
-  const harness = harnessArg;
-
-  const prompt = getStringFlag(parsed.flags, "-p", "--prompt");
-  const runCwd = resolve(cwd, getStringFlag(parsed.flags, "--cwd") ?? cwd);
-  const target = positionals[1];
+async function handleHarness(harness: Harness, args: string[], cwd: string, registryRoot: string): Promise<void> {
+  const parsed = parseHarnessArgs(args);
+  const runCwd = resolve(cwd, parsed.cwd ?? cwd);
+  const prompt = parsed.prompt;
+  const target = parsed.name;
+  const passthrough = parsed.passthrough;
 
   let bundlePath: string;
 
@@ -672,7 +707,7 @@ async function handleRun(args: string[], cwd: string, registryRoot: string): Pro
     } else {
       throw new Error(
         `Which agent? Specify a name:\n` +
-        entries.map((e) => `  q run ${harness} ${e.name}`).join("\n"),
+        entries.map((e) => `  q ${harness} ${e.name}`).join("\n"),
       );
     }
   } else {
@@ -683,8 +718,8 @@ async function handleRun(args: string[], cwd: string, registryRoot: string): Pro
       const { bundle: resolvedBundle, cleanupDir } = await resolveInstallSource(target, cwd, registryRoot);
       const exitCode =
         harness === "claude"
-          ? await runClaude(resolvedBundle, { cwd: runCwd, prompt })
-          : await runCodex(resolvedBundle, { cwd: runCwd, prompt });
+          ? await runClaude(resolvedBundle, { cwd: runCwd, prompt, passthrough })
+          : await runCodex(resolvedBundle, { cwd: runCwd, prompt, passthrough });
       if (cleanupDir) {
         rmSync(cleanupDir, { recursive: true, force: true });
       }
@@ -699,8 +734,8 @@ async function handleRun(args: string[], cwd: string, registryRoot: string): Pro
   const bundle = resolveBundle(bundlePath);
   const exitCode =
     harness === "claude"
-      ? await runClaude(bundle, { cwd: runCwd, prompt })
-      : await runCodex(bundle, { cwd: runCwd, prompt });
+      ? await runClaude(bundle, { cwd: runCwd, prompt, passthrough })
+      : await runCodex(bundle, { cwd: runCwd, prompt, passthrough });
 
   process.exit(exitCode);
 }
@@ -861,10 +896,11 @@ Native Install:
     Searches project-level (.claude/, .codex/) first, then user-level.
 
 Run:
-  run <claude|codex> [agent] [-p <prompt>] [--cwd <dir>]
-    Run an installed agent in a harness.
-    Agent name supports partial matching (e.g. "soft" -> "software-engineer").
-    Omit agent name to auto-select (if only one installed) or see choices.
+  claude [agent] [-p <prompt>] [--cwd <dir>] [...claude flags]
+  codex  [agent] [-p <prompt>] [--cwd <dir>] [...codex flags]
+    Run an installed agent in Claude Code or Codex.
+    Any flags not consumed by q are passed through to the harness.
+    Agent name supports partial matching (e.g. "software" matches "software-engineer").
 
 Sources:
   ./path/to/agent                        Local directory (agent.spec, plugin, or skill)
@@ -939,7 +975,7 @@ directory. Edit these files, then add and run:
 
   q create my-agent
   q add ./my-agent
-  q run claude my-agent
+  q claude my-agent
 `);
 }
 
@@ -986,33 +1022,37 @@ Examples:
 `);
 }
 
-function printRunHelp(): void {
-  console.log(`q run — run an agent in a harness
+function printHarnessHelp(harness: string): void {
+  const name = harness === "claude" ? "Claude Code" : "Codex";
+  console.log(`q ${harness} — run an agent in ${name}
 
-Usage:  q run <claude|codex> [agent-name] [-p <prompt>] [--cwd <dir>]
+Usage:  q ${harness} [agent-name] [-p <prompt>] [--cwd <dir>] [...${harness} flags]
 
-Launches Claude Code or Codex with the agent's configuration projected into
+Launches ${name} with the agent's configuration projected into
 the harness's native format. All config (prompts, skills, hooks, permissions,
 MCP servers) is transpiled automatically.
 
-The harness argument comes first. Agent name supports partial matching:
-  "soft" matches "software-engineer", "web" matches "web-engineer".
+Agent name supports partial matching:
+  "software" matches "software-engineer", "web" matches "web-engineer".
 If only one agent is installed, it's auto-selected when name is omitted.
 
 You can also point directly at a path or GitHub source instead of a name.
 
-Options:
+q flags (consumed by q):
   -p, --prompt <text>    Run non-interactively with the given prompt
   --cwd <dir>            Set the working directory for the harness
 
+All other flags are passed through to ${harness} directly.
+
 Examples:
-  q run claude                              Auto-select if one agent installed
-  q run claude soft                         Partial match -> software-engineer
-  q run codex software-engineer             Exact match
-  q run claude soft -p "list your skills"   Non-interactive
-  q run codex ./examples/agents/web-engineer   Run from path directly
+  q ${harness} software-engineer                  Run by name
+  q ${harness} software-engineer -p "list skills" Non-interactive
+  q ${harness} software-engineer --verbose        --verbose passed to ${harness}
+  q ${harness} software-engineer --model opus     --model opus passed to ${harness}
+  q ${harness} ./examples/agents/web-engineer     Run from path directly
 `);
 }
+
 
 // ---------------------------------------------------------------------------
 // Entry

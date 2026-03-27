@@ -34,8 +34,8 @@ q install codex https://github.com/anthropics/claude-code/tree/main/plugins/fron
 q add ./examples/agents/software-engineer
 
 # Run it in either harness — same agent, different runtime
-q run claude software-engineer
-q run codex software-engineer
+q claude software-engineer
+q codex software-engineer
 ```
 
 ## What q Does
@@ -64,9 +64,9 @@ No `agent.spec` required. q detects Claude plugins, Codex skills, `SKILL.md` fil
 For teams building sophisticated agent configurations, `agent.spec` is a single YAML manifest that defines your entire agent — prompt, skills, subagents, hooks, MCPs, permissions — and runs identically in Claude Code or Codex.
 
 ```bash
-q run claude software-engineer    # launches Claude Code
-q run codex software-engineer     # same agent, launches Codex
-q run codex soft                  # partial name matching works
+q claude software-engineer    # launches Claude Code
+q codex software-engineer     # same agent, launches Codex
+q codex web-engineer          # or any other agent
 ```
 
 q transpiles everything at runtime: models, permissions, hooks, sandbox policies. Your persistent Claude and Codex configs are never touched.
@@ -244,7 +244,8 @@ Claude Code supports 20 additional events (`SessionEnd`, `PermissionRequest`, `S
 | `q remove <name>` | Remove an agent from the registry |
 | `q create <name>` | Scaffold a new agent directory |
 | `q list` | List installed agents |
-| `q run <claude\|codex> [name]` | Run an agent (partial name matching) |
+| `q claude [name]` | Run an agent in Claude Code (partial name matching) |
+| `q codex [name]` | Run an agent in Codex (partial name matching) |
 | `q install [claude\|codex] <source>` | Install natively (default: both) |
 | `q uninstall [claude\|codex] <name>` | Uninstall natively (default: both) |
 
@@ -267,7 +268,7 @@ The repo ships with ready-to-use agents:
 ```bash
 # Try one out
 q add ./examples/agents/software-engineer
-q run claude software-engineer
+q claude software-engineer
 ```
 
 ---

@@ -35,6 +35,7 @@ import { deepMerge, isObject } from "../utils";
 export interface CodexRunOptions {
   prompt?: string;
   cwd: string;
+  passthrough?: string[];
 }
 
 interface MaterializedCodexSubagent {
@@ -93,6 +94,10 @@ export async function runCodex(
       cmd.push("exec", options.prompt, "--skip-git-repo-check");
     }
     cmd.push("-C", options.cwd);
+
+    if (options.passthrough?.length) {
+      cmd.push(...options.passthrough);
+    }
 
     const env = {
       ...process.env,
