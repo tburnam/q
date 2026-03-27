@@ -1,0 +1,13 @@
+{
+  "openaiDeveloperDocs": {
+    "transport": "streamable_http",
+    "url": "https://developers.openai.com/mcp",
+    "required": false
+  },
+  "github": {
+    "transport": "stdio",
+    "command": "npx",
+    "args": ["-y", "@modelcontextprotocol/server-github"],
+    "required": false
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "allow": ["Read", "Grep", "Glob", "Bash", "Edit", "Write", "Agent"],
+  "claude": {
+    "permissionMode": "default"
+  },
+  "codex": {
+    "approval_policy": "on-request",
+    "sandbox_mode": "workspace-write"
+  }
+}

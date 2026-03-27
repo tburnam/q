@@ -1,0 +1,30 @@
+{
+  "after_run": [
+    {
+      "command": "python3 ${AGENT_BUNDLE_ROOT}/scripts/ui_guard.py"
+    }
+  ],
+  "claude": {
+    "hooks": {
+      "PostToolUse": [
+        {
+          "matcher": "Edit|Write|MultiEdit",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "python3 ${AGENT_BUNDLE_ROOT}/scripts/ui_guard.py"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "codex": {
+    "notify": {
+      "command": "python3",
+      "args": [
+        "${AGENT_BUNDLE_ROOT}/scripts/codex_notify.py"
+      ]
+    }
+  }
+}

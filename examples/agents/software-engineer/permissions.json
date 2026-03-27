@@ -1,0 +1,11 @@
+{
+  "allow": ["Read", "Grep", "Glob", "Bash(git:*)", "Edit", "Write", "Agent"],
+  "deny": ["Bash(rm -rf *)"],
+  "claude": {
+    "permissionMode": "acceptEdits"
+  },
+  "codex": {
+    "approval_policy": "on-request",
+    "sandbox_mode": "workspace-write"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "allow": ["Agent", "Read", "Grep", "Glob", "Bash(git:*)"],
+  "claude": {
+    "permissionMode": "plan"
+  },
+  "codex": {
+    "approval_policy": "never",
+    "sandbox_mode": "read-only"
+  }
+}
