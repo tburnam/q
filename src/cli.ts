@@ -382,7 +382,12 @@ async function handleAdd(args: string[], cwd: string, registryRoot: string): Pro
         level,
         "q",
       );
-      console.log(`added ${bundle.entry.name} (${level}, q store, ${harnesses.join(" + ")})`);
+      const loc = level === "project" ? ".qspec/" : "~/.qspec/";
+      console.log(`\nAdded '${bundle.entry.name}' to ${loc} (${level})`);
+      console.log(`\nRun it with:`);
+      for (const h of harnesses) {
+        console.log(`  q ${h} ${bundle.entry.name}`);
+      }
     } else {
       // Native install: write directly to harness config dirs
       const targetRoot = getRegistryRoot(cwd, level);
@@ -401,6 +406,7 @@ async function handleAdd(args: string[], cwd: string, registryRoot: string): Pro
             ? `.claude/plugins/${installName}/`
             : `~/.claude/plugins/${installName}/`;
           console.log(`\nInstalled '${installName}' to ${loc} (${level})`);
+          console.log("Restart Claude Code to pick up the new plugin.");
         } else {
           const result = installToCodex(bundle, {
             projectDir: isProject ? cwd : undefined,
@@ -411,6 +417,7 @@ async function handleAdd(args: string[], cwd: string, registryRoot: string): Pro
           const installName = result.manifest.name;
           const loc = isProject ? `.codex/` : `~/.codex/`;
           console.log(`\nInstalled '${installName}' to ${loc} (${level})`);
+          console.log("Restart Codex to pick up new skills.");
         }
       }
 
@@ -445,7 +452,7 @@ function handleRemove(args: string[], registryRoot: string): void {
     if (!removed) {
       throw new Error(`No installed agent named '${name}'.`);
     }
-    console.log(`removed ${name}`);
+    console.log(`Removed '${name}' from q registry.`);
   }
 }
 
@@ -542,10 +549,16 @@ async function handleInstall(
   const parsed = parseArgs(args);
   const pos = [...parsed.positionals];
 
-  // Pop scope from end if present (default: project)
-  let scope: InstallScope = "project";
+  // Pop scope from end if present, otherwise ask interactively
+  let scope: InstallScope;
   if (pos.length >= 2 && isScope(pos[pos.length - 1])) {
     scope = pos.pop()! as InstallScope;
+  } else {
+    const choice = await promptChoice("Scope?", [
+      { key: "p", label: "Project", default: true },
+      { key: "u", label: "User" },
+    ]);
+    scope = choice === "u" ? "user" : "project";
   }
 
   // Parse harness and source
