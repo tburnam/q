@@ -7,8 +7,8 @@
 Define once. Run everywhere. Install anything into any harness.
 
 [![npm](https://img.shields.io/npm/v/@tburnam/q?style=flat-square&labelColor=0a0a0a&color=22c55e)](https://www.npmjs.com/package/@tburnam/q)
-[![build](https://img.shields.io/github/actions/workflow/status/tburnam/agent/ci.yml?style=flat-square&labelColor=0a0a0a)](https://github.com/tburnam/agent/actions)
-[![license](https://img.shields.io/github/license/tburnam/agent?style=flat-square&labelColor=0a0a0a)](./LICENSE)
+[![build](https://img.shields.io/github/actions/workflow/status/tburnam/q/ci.yml?style=flat-square&labelColor=0a0a0a)](https://github.com/tburnam/q/actions)
+[![license](https://img.shields.io/github/license/tburnam/q?style=flat-square&labelColor=0a0a0a)](./LICENSE)
 
 [Quick Start](#quick-start) · [What q Does](#what-q-does) · [Manifest Reference](#manifest-reference) · [Commands](#commands) · [Examples](#examples)
 
@@ -16,7 +16,9 @@ Define once. Run everywhere. Install anything into any harness.
 
 ---
 
-Claude Code and Codex are powerful — but their configs don't talk to each other. Skills, hooks, prompts, and permissions are locked inside `.claude/` or `.codex/` with no way to share. **q** bridges the gap: install anything into either harness from anywhere, or define your agent once in `agent.spec` and run it in both.
+Claude Code and Codex have the same concepts, but different configuration models. Skills, mcps, subagents, hooks, prompts, and permissions are locked inside `.claude/` or `.codex/` with no way to share. 
+
+**q** bridges the gap: install anything into either harness from anywhere, or define your agent once in `agent.spec` and run it in both.
 
 ## Install
 
